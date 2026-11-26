@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ajustes do Materialize para a identidade CEUB */
+body {
+  font-family: 'Montserrat', 'Roboto', sans-serif;
+}
+
+input:not([type]):focus:not([readonly]),
+input[type='text']:not(.browser-default):focus:not([readonly]),
+input[type='number']:not(.browser-default):focus:not([readonly]),
+input[type='date']:not(.browser-default):focus:not([readonly]),
+textarea.materialize-textarea:focus:not([readonly]) {
+  border-bottom: 1px solid #002f6c;
+  box-shadow: 0 1px 0 0 #002f6c;
+}
+
+.input-field input:focus + label,
+.input-field textarea:focus + label,
+.input-field .prefix.active {
+  color: #002f6c !important;
+}
+
+select.browser-default {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px;
+  height: 44px;
+}
+
+/* Botões: ícone + texto alinhados sem quebra de linha */
+.btn,
+.btn-flat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.btn i.left,
+.btn-flat i.left {
+  float: none;
+  margin-right: 0;
+}
+
+/* Mantém as cores CEUB nos estados de foco/hover (o Materialize força verde-água) */
+.btn.tw-bg-ceub-azul,
+.btn.tw-bg-ceub-azul:focus {
+  background-color: #002f6c;
+}
+.btn.tw-bg-ceub-azul:hover {
+  background-color: #001b40;
+}
+.btn.tw-bg-ceub-vermelho,
+.btn.tw-bg-ceub-vermelho:focus {
+  background-color: #e30613;
+}
+.btn.tw-bg-ceub-vermelho:hover {
+  background-color: #b91c1c;
+}
+.btn-flat:focus {
+  background-color: rgba(0, 47, 108, 0.08);
+}
+.btn:focus-visible,
+.btn-flat:focus-visible {
+  outline: 2px solid #e30613;
+  outline-offset: 2px;
+}
+
+/* Mensagens de erro do formulário em vermelho CEUB */
+.input-field .helper-text.tw-text-ceub-vermelho {
+  color: #e30613;
+}

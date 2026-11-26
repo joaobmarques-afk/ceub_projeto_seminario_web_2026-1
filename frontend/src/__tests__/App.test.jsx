@@ -1,0 +1,120 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import * as api from '../api';
+
+vi.mock('../api', () => ({
+  listarEventos: vi.fn(),
+  criarEvento: vi.fn(),
+  atualizarEvento: vi.fn(),
+  removerEvento: vi.fn(),
+}));
+
+const evento = {
+  id: 1, titulo: 'Semana de TI', descricao: '', data: '2026-12-10',
+  local: 'Bloco 3', curso: 'Direito', vagas: 100,
+};
+
+async function preencherNovo() {
+  await userEvent.type(screen.getByLabelText('Título'), 'Hackathon');
+  await userEvent.type(screen.getByLabelText('Data'), '2026-12-20');
+  await userEvent.type(screen.getByLabelText('Vagas'), '40');
+  await userEvent.type(screen.getByLabelText('Local'), 'Lab 5');
+  await userEvent.selectOptions(screen.getByLabelText('Curso'), 'Direito');
+}
+
+describe('App', () => {
+  beforeEach(() => {
+    vi.mocked(api.listarEventos).mockReset().mockResolvedValue([evento]);
+    vi.mocked(api.criarEvento).mockReset().mockResolvedValue({});
+    vi.mocked(api.atualizarEvento).mockReset().mockResolvedValue({});
+    vi.mocked(api.removerEvento).mockReset().mockResolvedValue(null);
+  });
+
+  it('lista os eventos carregados da API', async () => {
+    render(<App />);
+    expect(screen.getByLabelText('Carregando')).toBeInTheDocument();
+    expect(await screen.findByText('Semana de TI')).toBeInTheDocument();
+  });
+
+  it('mostra estado vazio', async () => {
+    api.listarEventos.mockResolvedValue([]);
+    render(<App />);
+    expect(await screen.findByText('Nenhum evento encontrado.')).toBeInTheDocument();
+  });
+
+  it('mostra erro quando a API falha', async () => {
+    api.listarEventos.mockRejectedValue(new Error('Falha de rede'));
+    render(<App />);
+    expect(await screen.findByText('Falha de rede')).toBeInTheDocument();
+  });
+
+  it('aplica filtros de busca e curso', async () => {
+    render(<App />);
+    await screen.findByText('Semana de TI');
+    await userEvent.type(screen.getByLabelText('Buscar por título'), 'TI');
+    await userEvent.selectOptions(screen.getByLabelText('Filtrar por curso'), 'Direito');
+    await waitFor(() =>
+      expect(api.listarEventos).toHaveBeenLastCalledWith({ busca: 'TI', curso: 'Direito' }),
+    );
+  });
+
+  it('cria um evento (Create)', async () => {
+    render(<App />);
+    await screen.findByText('Semana de TI');
+    await userEvent.click(screen.getByRole('button', { name: /novo evento/i }));
+    await preencherNovo();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(api.criarEvento).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Hackathon', vagas: 40 }));
+    expect(await screen.findByText('Evento criado com sucesso')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('edita um evento (Update)', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Semana de TI' }));
+    const titulo = screen.getByLabelText('Título');
+    await userEvent.clear(titulo);
+    await userEvent.type(titulo, 'Semana de TI 2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(api.atualizarEvento).toHaveBeenCalledWith(1, expect.objectContaining({ titulo: 'Semana de TI 2026' }));
+    expect(await screen.findByText('Evento atualizado com sucesso')).toBeInTheDocument();
+  });
+
+  it('fecha o formulário ao cancelar', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: /novo evento/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('exclui um evento (Delete) e o aviso some sozinho', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Semana de TI' }));
+    const dialogo = screen.getByRole('alertdialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Excluir' }));
+    expect(api.removerEvento).toHaveBeenCalledWith(1);
+    expect(await screen.findByText('Evento excluído')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(3100));
+    expect(screen.queryByText('Evento excluído')).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
+  it('cancela a exclusão', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Semana de TI' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(api.removerEvento).not.toHaveBeenCalled();
+  });
+
+  it('mostra erro quando a exclusão falha', async () => {
+    api.removerEvento.mockRejectedValue(new Error('Evento não encontrado'));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Semana de TI' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
+    expect(await screen.findByText('Evento não encontrado')).toBeInTheDocument();
+  });
+});
