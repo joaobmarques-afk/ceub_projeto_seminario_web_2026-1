@@ -81,8 +81,8 @@ export default function App() {
           <div className="card-content tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-items-end tw-py-3">
             <div className="input-field tw-m-0 md:tw-col-span-2">
               <i className="material-icons prefix tw-text-ceub-azul">search</i>
-              <input id="busca" name="busca" type="text" value={filtros.busca} onChange={alterarFiltro} />
-              <label htmlFor="busca" className={filtros.busca ? 'active' : ''}>Buscar por título</label>
+              <input id="busca" name="busca" type="text" placeholder="Ex.: Hackathon" value={filtros.busca} onChange={alterarFiltro} />
+              <label htmlFor="busca" className="active">Buscar por título</label>
             </div>
             <div>
               <label htmlFor="filtro-curso">Filtrar por curso</label>
