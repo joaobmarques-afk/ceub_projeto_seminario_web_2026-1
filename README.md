@@ -1,6 +1,6 @@
 # CEUB Eventos — Gestão de Eventos Acadêmicos
 
-![CI](https://github.com/SEU_USUARIO/SEU_REPOSITORIO/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/joaobmarques-afk/ceub_projeto_seminario_web_2026-1/actions/workflows/ci.yml/badge.svg)
 
 Sistema CRUD para cadastrar, listar, editar e excluir eventos acadêmicos do UniCEUB (palestras, semanas acadêmicas, workshops etc.).
 
@@ -103,7 +103,6 @@ O arquivo `.github/workflows/ci.yml` roda automaticamente a cada `push` e `pull 
 2. **frontend**: `npm ci`, `npm run coverage` (mesma regra de 80%) e `npm run build`
 3. **e2e**: só roda se as duas etapas anteriores passarem. Sobe a API Flask e o Vite e roda o Cypress no Chrome. Se falhar, salva os prints do Cypress e o log da API
 
-Depois de subir o repositório, troque `SEU_USUARIO/SEU_REPOSITORIO` no badge do topo deste README.
 
 ## Endpoints da API
 
