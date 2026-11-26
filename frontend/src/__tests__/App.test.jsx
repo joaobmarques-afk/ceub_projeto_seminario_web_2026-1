@@ -38,10 +38,20 @@ describe('App', () => {
     expect(await screen.findByText('Semana de TI')).toBeInTheDocument();
   });
 
-  it('mostra estado vazio', async () => {
+  it('mostra estado vazio e permite cadastrar a partir dele', async () => {
     api.listarEventos.mockResolvedValue([]);
     render(<App />);
     expect(await screen.findByText('Nenhum evento encontrado.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /cadastrar evento/i }));
+    expect(screen.getByRole('heading', { name: 'Novo evento' })).toBeInTheDocument();
+  });
+
+  it('mostra o resumo de eventos, vagas e cursos', async () => {
+    api.listarEventos.mockResolvedValue([evento, { ...evento, id: 2, vagas: 50, curso: 'Medicina' }]);
+    render(<App />);
+    const resumo = await screen.findByRole('list', { name: 'Resumo' });
+    await waitFor(() => expect(within(resumo).getByText('150')).toBeInTheDocument());
+    expect(within(resumo).getAllByText('2')).toHaveLength(2);
   });
 
   it('mostra erro quando a API falha', async () => {

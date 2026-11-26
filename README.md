@@ -11,7 +11,7 @@ Sistema CRUD para cadastrar, listar, editar e excluir eventos acadêmicos do Uni
 | Requisito | Como foi atendido |
 |---|---|
 | CRUD | Criar, listar (com busca e filtro por curso), editar e excluir eventos |
-| Identidade visual CEUB | Azul institucional + vermelho de destaque, tipografia Montserrat, marca UniCEUB no cabeçalho |
+| Identidade visual CEUB | Paleta roxa institucional do CEUB, tipografia Montserrat, marca UniCEUB no cabeçalho e rodapé |
 | Framework front | **React 18 + Vite** |
 | Tailwind + Materialize | Os dois juntos: Materialize 1.0 para componentes (cards, botões, inputs, chips, progress) e Tailwind 3 para layout/cores |
 | Backend separado | Pasta `backend/` com API REST em **Flask + SQLAlchemy + SQLite** |
@@ -137,4 +137,16 @@ Exemplo de corpo (POST/PUT):
 
 ## Identidade visual
 
-As cores ficam centralizadas em `frontend/tailwind.config.js` (`ceub.azul`, `ceub.vermelho`, ...). Para usar os códigos exatos do manual da marca ou o logo oficial, consulte a **Central da Marca** no site do UniCEUB e troque os valores ou o bloco do logo em `Header.jsx`.
+Paleta roxa do CEUB, centralizada em `frontend/tailwind.config.js` (e espelhada em variáveis CSS em `frontend/src/index.css`):
+
+| Token | Cor | Uso |
+|---|---|---|
+| `ceub-roxo` | `#5B2C83` | Cor principal: cabeçalho, botões, datas |
+| `ceub-roxo-vivo` | `#7B3FB8` | Destaques e hover |
+| `ceub-roxo-escuro` | `#3D1A5B` | Títulos e gradientes |
+| `ceub-roxo-profundo` | `#25103A` | Rodapé e fundo dos modais |
+| `ceub-roxo-claro` | `#F3ECFA` | Fundos suaves e etiquetas |
+| `ceub-lilas` | `#C9A7F0` | Detalhes sobre fundo roxo |
+| `ceub-perigo` | `#C62828` | Ação de excluir e mensagens de erro |
+
+Para usar o hex exato do manual da marca (Central da Marca do UniCEUB) ou o logo oficial, troque os valores acima ou o bloco do logo em `Header.jsx`.

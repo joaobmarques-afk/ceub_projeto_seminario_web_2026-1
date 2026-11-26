@@ -7,7 +7,7 @@ function Campo({ id, label, erro, children }) {
       {children}
       <label htmlFor={id} className="active">{label}</label>
       {erro && (
-        <span className="helper-text tw-text-ceub-vermelho" role="alert">{erro}</span>
+        <span className="helper-text tw-text-ceub-perigo" role="alert">{erro}</span>
       )}
     </div>
   );
@@ -42,7 +42,7 @@ export default function EventoForm({ inicial, onSalvar, onCancelar }) {
 
   return (
     <div
-      className="tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-black/50 tw-p-4"
+      className="tw-fixed tw-inset-0 tw-z-50 tw-flex tw-items-center tw-justify-center tw-bg-ceub-roxo-profundo/60 tw-backdrop-blur-sm tw-p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="titulo-form"
@@ -50,15 +50,15 @@ export default function EventoForm({ inicial, onSalvar, onCancelar }) {
       <form
         onSubmit={enviar}
         noValidate
-        className="card tw-w-full tw-max-w-xl tw-rounded-xl tw-m-0 tw-max-h-[90vh] tw-overflow-y-auto"
+        className="card tw-w-full tw-max-w-xl tw-rounded-2xl tw-overflow-hidden tw-m-0 tw-max-h-[90vh] tw-overflow-y-auto"
       >
-        <div className="tw-bg-ceub-azul tw-text-white tw-px-6 tw-py-4 tw-border-b-4 tw-border-ceub-vermelho">
+        <div className="tw-bg-gradient-to-r tw-from-ceub-roxo tw-to-ceub-roxo-escuro tw-text-white tw-px-6 tw-py-5">
           <h2 id="titulo-form" className="tw-text-xl tw-font-bold tw-m-0">
             {editando ? 'Editar evento' : 'Novo evento'}
           </h2>
         </div>
         <div className="card-content">
-          {erros.geral && <p className="tw-text-ceub-vermelho" role="alert">{erros.geral}</p>}
+          {erros.geral && <p className="tw-text-ceub-perigo" role="alert">{erros.geral}</p>}
 
           <Campo id="titulo" label="Título" erro={erros.titulo}>
             <input id="titulo" name="titulo" type="text" value={dados.titulo} onChange={alterar} className={classe('titulo')} maxLength={120} />
@@ -90,7 +90,7 @@ export default function EventoForm({ inicial, onSalvar, onCancelar }) {
         </div>
         <div className="card-action tw-flex tw-justify-end tw-gap-2">
           <button type="button" className="btn-flat waves-effect" onClick={onCancelar}>Cancelar</button>
-          <button type="submit" className="btn waves-effect tw-bg-ceub-azul hover:tw-bg-ceub-azul-escuro" disabled={salvando}>
+          <button type="submit" className="btn waves-effect tw-bg-ceub-roxo" disabled={salvando}>
             {salvando ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
