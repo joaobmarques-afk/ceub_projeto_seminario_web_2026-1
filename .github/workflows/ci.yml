@@ -64,19 +64,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Sobe a API Flask em segundo plano
         working-directory: backend
         run: |
           pip install -r requirements.txt
           DATABASE_URL=sqlite:////tmp/e2e.db nohup python run.py > /tmp/backend.log 2>&1 &
-      - name: Cypress
-        uses: cypress-io/github-action@v6
-        with:
-          working-directory: frontend
-          start: npm run dev
-          wait-on: 'http://localhost:5173, http://localhost:5000/api/health'
-          wait-on-timeout: 120
-          browser: chrome
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5000/api/health && exit 0; sleep 2; done
+          echo "API não subiu"; exit 1
+      - name: Instala dependências do frontend (com o Cypress)
+        working-directory: frontend
+        run: npm ci
+      - name: Roda o Cypress (sobe o Vite, espera e executa os testes)
+        working-directory: frontend
+        env:
+          VITE_API_URL: http://127.0.0.1:5000/api
+        run: npx start-server-and-test "npm run dev -- --host 127.0.0.1" http://127.0.0.1:5173 "npx cypress run --browser chrome --config baseUrl=http://127.0.0.1:5173 --env apiUrl=http://127.0.0.1:5000/api"
       - name: Log da API (em caso de falha)
         if: failure()
         run: cat /tmp/backend.log
