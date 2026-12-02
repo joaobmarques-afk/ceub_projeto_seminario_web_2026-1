@@ -38,6 +38,20 @@ describe('App', () => {
     expect(await screen.findByText('Semana de TI')).toBeInTheDocument();
   });
 
+  it('avisa quando o servidor demora a responder', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let responder;
+    api.listarEventos.mockReturnValue(new Promise((r) => { responder = r; }));
+    render(<App />);
+    expect(screen.queryByText(/acordando o servidor/i)).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(4100));
+    expect(screen.getByText(/acordando o servidor/i)).toBeInTheDocument();
+    await act(async () => responder([evento]));
+    expect(await screen.findByText('Semana de TI')).toBeInTheDocument();
+    expect(screen.queryByText(/acordando o servidor/i)).not.toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it('mostra estado vazio e permite cadastrar a partir dele', async () => {
     api.listarEventos.mockResolvedValue([]);
     render(<App />);

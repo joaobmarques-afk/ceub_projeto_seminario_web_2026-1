@@ -6,6 +6,7 @@ from flask_cors import CORS
 
 from .models import db
 from .routes import eventos_bp
+from .seed import popular_exemplos
 
 
 def create_app(config: dict | None = None) -> Flask:
@@ -14,6 +15,7 @@ def create_app(config: dict | None = None) -> Flask:
         SQLALCHEMY_DATABASE_URI=os.getenv("DATABASE_URL", "sqlite:///eventos.db"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JSON_AS_ASCII=False,
+        SEED_DEMO=os.getenv("SEED_DEMO") == "1",
     )
     if config:
         app.config.update(config)
@@ -36,5 +38,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     with app.app_context():
         db.create_all()
+        if app.config["SEED_DEMO"]:
+            popular_exemplos()
 
     return app

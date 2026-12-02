@@ -6,6 +6,13 @@ Sistema CRUD para cadastrar, listar, editar e excluir eventos acadêmicos do Uni
 
 ![Tela principal](docs/tela-principal.png)
 
+## Versão publicada
+
+- **Site:** https://joaobmarques-afk.github.io/ceub_projeto_seminario_web_2026-1/
+- **API:** https://ceub-eventos-api.onrender.com/api/eventos
+
+> O backend usa o plano gratuito do Render, que "dorme" depois de 15 min sem uso. O primeiro acesso pode levar até 1 minuto (o site avisa). Como o plano gratuito não guarda arquivos, os eventos voltam para os exemplos iniciais quando o servidor reinicia.
+
 ## Requisitos atendidos
 
 | Requisito | Como foi atendido |
@@ -17,7 +24,7 @@ Sistema CRUD para cadastrar, listar, editar e excluir eventos acadêmicos do Uni
 | Backend separado | Pasta `backend/` com API REST em **Flask + SQLAlchemy + SQLite** |
 | Testes ≥ 80% | Backend: **99%** (pytest-cov, 28 testes). Frontend: **100% linhas / 98,8% branches** (Vitest, 30 testes). Os dois falham se a cobertura cair abaixo de 80% |
 | Cypress | **8 testes E2E** cobrindo o CRUD completo, validação e filtros, com frontend e backend rodando de verdade |
-| CI/CD (GitHub Actions) | `.github/workflows/ci.yml`: backend (pytest) → frontend (Vitest + build) → E2E (Cypress), a cada push e pull request |
+| CI/CD (GitHub Actions) | `.github/workflows/ci.yml`: backend (pytest) → frontend (Vitest + build) → E2E (Cypress) → **deploy automático no GitHub Pages** |
 
 ## Estrutura
 
@@ -103,6 +110,14 @@ O arquivo `.github/workflows/ci.yml` roda automaticamente a cada `push` e `pull 
 2. **frontend**: `npm ci`, `npm run coverage` (mesma regra de 80%) e `npm run build`
 3. **e2e**: só roda se as duas etapas anteriores passarem. Sobe a API Flask e o Vite e roda o Cypress no Chrome. Se falhar, salva os prints do Cypress e o log da API
 
+
+## Publicação (deploy)
+
+**Frontend → GitHub Pages (automático).** O job `deploy` do pipeline publica o site a cada push na `main`, depois que todos os testes passam. Configuração única: *Settings → Pages → Source: GitHub Actions*.
+
+**Backend → Render.** O arquivo `render.yaml` descreve o serviço (gunicorn, Python 3.12, health check e eventos de exemplo com `SEED_DEMO=1`). Configuração única: no Render, *New → Blueprint* e escolher este repositório. O Render passa a atualizar a API sozinho a cada push.
+
+Se o endereço da API no Render for diferente de `ceub-eventos-api.onrender.com`, crie a variável `API_URL` em *Settings → Secrets and variables → Actions → Variables* (ex.: `https://SEU-SERVICO.onrender.com/api`) e rode o pipeline de novo.
 
 ## Endpoints da API
 

@@ -14,6 +14,7 @@ export default function App() {
   const [emEdicao, setEmEdicao] = useState(null); // null = fechado; {} = novo; evento = edição
   const [paraExcluir, setParaExcluir] = useState(null);
   const [aviso, setAviso] = useState('');
+  const [demorando, setDemorando] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -30,6 +31,16 @@ export default function App() {
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  // O servidor gratuito "dorme" sem uso; avisa se a primeira resposta demorar
+  useEffect(() => {
+    if (!carregando) {
+      setDemorando(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setDemorando(true), 4000);
+    return () => clearTimeout(t);
+  }, [carregando]);
 
   useEffect(() => {
     if (!aviso) return undefined;
@@ -126,8 +137,15 @@ export default function App() {
         )}
 
         {carregando ? (
-          <div className="progress" aria-label="Carregando">
-            <div className="indeterminate" />
+          <div>
+            <div className="progress" aria-label="Carregando">
+              <div className="indeterminate" />
+            </div>
+            {demorando && (
+              <p className="tw-text-center tw-text-ceub-roxo-escuro tw-mt-4">
+                Acordando o servidor… na versão gratuita isso pode levar até 1 minuto.
+              </p>
+            )}
           </div>
         ) : eventos.length === 0 ? (
           <div className="tw-text-center tw-py-16 tw-px-6 tw-rounded-2xl tw-border-2 tw-border-dashed tw-border-ceub-lilas tw-bg-white">
