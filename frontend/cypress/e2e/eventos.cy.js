@@ -14,18 +14,20 @@ describe('CEUB Eventos — controle de acesso (OWASP A01/A07)', () => {
   });
 
   it('a API recusa escrita sem token', () => {
-    cy.request({ method: 'POST', url: `${Cypress.env('apiUrl')}/eventos`, body: {}, failOnStatusCode: false })
+    cy.request({ method: 'POST', url: `${Cypress.expose('apiUrl')}/eventos`, body: {}, failOnStatusCode: false })
       .its('status').should('eq', 401);
   });
 
   it('login pela tela: senha errada é recusada e a certa libera as ações', () => {
     cy.visit('/');
     cy.contains('button', /entrar/i).click();
-    cy.get('#usuario').type(Cypress.env('adminUsuario'));
+    cy.get('#usuario').type(Cypress.expose('adminUsuario'));
     cy.get('#senha').type('senha-errada');
     cy.get('[role=dialog]').contains('button', 'Entrar').click();
     cy.contains('[role=alert]', 'Usuário ou senha inválidos').should('be.visible');
-    cy.get('#senha').should('have.value', '').type(Cypress.env('adminSenha'), { log: false });
+    cy.env(['adminSenha']).then(({ adminSenha }) => {
+      cy.get('#senha').should('have.value', '').type(adminSenha, { log: false });
+    });
     cy.get('[role=dialog]').contains('button', 'Entrar').click();
     cy.contains('[role=status]', 'Bem-vindo, admin').should('be.visible');
     cy.contains('button', /novo evento/i).should('be.visible');

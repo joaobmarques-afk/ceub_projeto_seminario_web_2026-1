@@ -8,7 +8,9 @@ export default defineConfig({
     video: false,
     viewportWidth: 1280,
     viewportHeight: 900,
-    // Credenciais de teste: no CI o backend roda sem ADMIN_PASSWORD (senha padrão de desenvolvimento)
-    env: { apiUrl: 'http://localhost:5000/api', adminUsuario: 'admin', adminSenha: 'ceub2026' },
+    // Cypress 16: valores públicos em `expose` (Cypress.expose) e sensíveis em `env` (cy.env).
+    // No CI o backend roda sem ADMIN_PASSWORD, então usa a senha padrão de desenvolvimento.
+    expose: { apiUrl: 'http://localhost:5000/api', adminUsuario: 'admin' },
+    env: { adminSenha: 'ceub2026' },
   },
 });

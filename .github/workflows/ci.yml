@@ -88,7 +88,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_URL: http://127.0.0.1:5000/api
-        run: npx start-server-and-test "npm run dev -- --host 127.0.0.1" http://127.0.0.1:5173 "npx cypress run --browser chrome --config baseUrl=http://127.0.0.1:5173 --env apiUrl=http://127.0.0.1:5000/api"
+        run: npx start-server-and-test "npm run dev -- --host 127.0.0.1" http://127.0.0.1:5173 "npx cypress run --browser chrome --config baseUrl=http://127.0.0.1:5173 --expose apiUrl=http://127.0.0.1:5000/api"
       - name: Log da API (em caso de falha)
         if: failure()
         run: cat /tmp/backend.log
