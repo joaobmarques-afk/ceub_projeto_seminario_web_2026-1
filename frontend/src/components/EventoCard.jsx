@@ -1,6 +1,6 @@
 import { formatarData } from '../utils';
 
-export default function EventoCard({ evento, onEditar, onRemover }) {
+export default function EventoCard({ evento, podeEditar = false, onEditar, onRemover }) {
   const data = formatarData(evento.data);
   return (
     <article className="card surgir tw-group tw-rounded-2xl tw-overflow-hidden tw-m-0 tw-h-full tw-flex tw-flex-col tw-shadow-card hover:tw-shadow-card-hover hover:tw--translate-y-1 tw-transition tw-duration-200 tw-border-t-4 tw-border-solid tw-border-x-0 tw-border-b-0 tw-border-ceub-roxo">
@@ -32,24 +32,26 @@ export default function EventoCard({ evento, onEditar, onRemover }) {
           </span>
         </div>
       </div>
-      <div className="card-action tw-flex tw-justify-end tw-gap-2 tw-border-ceub-roxo-claro">
-        <button
-          type="button"
-          className="btn-flat waves-effect tw-text-ceub-roxo"
-          onClick={() => onEditar(evento)}
-          aria-label={`Editar ${evento.titulo}`}
-        >
-          <i className="material-icons left">edit</i>Editar
-        </button>
-        <button
-          type="button"
-          className="btn-flat waves-effect tw-text-ceub-perigo"
-          onClick={() => onRemover(evento)}
-          aria-label={`Excluir ${evento.titulo}`}
-        >
-          <i className="material-icons left">delete</i>Excluir
-        </button>
-      </div>
+      {podeEditar && (
+        <div className="card-action tw-flex tw-justify-end tw-gap-2 tw-border-ceub-roxo-claro">
+          <button
+            type="button"
+            className="btn-flat waves-effect tw-text-ceub-roxo"
+            onClick={() => onEditar(evento)}
+            aria-label={`Editar ${evento.titulo}`}
+          >
+            <i className="material-icons left">edit</i>Editar
+          </button>
+          <button
+            type="button"
+            className="btn-flat waves-effect tw-text-ceub-perigo"
+            onClick={() => onRemover(evento)}
+            aria-label={`Excluir ${evento.titulo}`}
+          >
+            <i className="material-icons left">delete</i>Excluir
+          </button>
+        </div>
+      )}
     </article>
   );
 }

@@ -9,6 +9,10 @@ vi.mock('../api', () => ({
   criarEvento: vi.fn(),
   atualizarEvento: vi.fn(),
   removerEvento: vi.fn(),
+  modoDemo: vi.fn(() => false),
+  login: vi.fn(),
+  logout: vi.fn(),
+  sessaoAtual: vi.fn(),
 }));
 
 const evento = {
@@ -30,6 +34,93 @@ describe('App', () => {
     vi.mocked(api.criarEvento).mockReset().mockResolvedValue({});
     vi.mocked(api.atualizarEvento).mockReset().mockResolvedValue({});
     vi.mocked(api.removerEvento).mockReset().mockResolvedValue(null);
+    // Por padrão o administrador está logado; os testes de acesso abaixo mudam isso
+    vi.mocked(api.sessaoAtual).mockReset().mockReturnValue({ usuario: 'admin' });
+    vi.mocked(api.login).mockReset().mockResolvedValue({ usuario: 'admin' });
+    vi.mocked(api.logout).mockReset();
+  });
+
+  describe('controle de acesso (login)', () => {
+    beforeEach(() => api.sessaoAtual.mockReturnValue(null));
+
+    it('sem login, não mostra os botões de criar, editar e excluir', async () => {
+      render(<App />);
+      await screen.findByText('Semana de TI');
+      expect(screen.queryByRole('button', { name: /novo evento/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /excluir/i })).not.toBeInTheDocument();
+    });
+
+    it('sem login, o estado vazio não oferece cadastro', async () => {
+      api.listarEventos.mockResolvedValue([]);
+      render(<App />);
+      expect(await screen.findByText(/entre como administrador para cadastrar/i)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /cadastrar evento/i })).not.toBeInTheDocument();
+    });
+
+    it('faz login e libera as ações', async () => {
+      render(<App />);
+      await userEvent.click(await screen.findByRole('button', { name: /entrar/i }));
+      await userEvent.type(screen.getByLabelText('Usuário'), 'admin');
+      await userEvent.type(screen.getByLabelText('Senha'), 'segredo');
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Entrar' }));
+      expect(api.login).toHaveBeenCalledWith('admin', 'segredo');
+      expect(await screen.findByText('Bem-vindo, admin')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /novo evento/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Editar Semana de TI' })).toBeInTheDocument();
+    });
+
+    it('cancela o login', async () => {
+      render(<App />);
+      await userEvent.click(await screen.findByRole('button', { name: /entrar/i }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('mostra a dica de credenciais só no modo demo', async () => {
+      api.modoDemo.mockReturnValue(true);
+      render(<App />);
+      await userEvent.click(await screen.findByRole('button', { name: /entrar/i }));
+      expect(within(screen.getByRole('dialog')).getByText(/Demonstração: usuário admin/)).toBeInTheDocument();
+      api.modoDemo.mockReturnValue(false);
+    });
+  });
+
+  it('sai da área do administrador', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+    expect(api.logout).toHaveBeenCalled();
+    expect(await screen.findByText('Você saiu da área do administrador')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /novo evento/i })).not.toBeInTheDocument();
+  });
+
+  it('encerra a sessão se o servidor recusar o token ao salvar', async () => {
+    api.atualizarEvento.mockRejectedValue(Object.assign(new Error('Faça login para continuar'), { status: 401 }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Semana de TI' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByText('Sua sessão expirou. Entre novamente.')).toBeInTheDocument();
+    expect(api.logout).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('encerra a sessão se o servidor recusar o token ao excluir', async () => {
+    api.removerEvento.mockRejectedValue(Object.assign(new Error('Faça login para continuar'), { status: 401 }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Semana de TI' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
+    expect(await screen.findByText('Sua sessão expirou. Entre novamente.')).toBeInTheDocument();
+  });
+
+  it('mostra o aviso de demonstração só no modo demo', async () => {
+    const { unmount } = render(<App />);
+    await screen.findByText('Semana de TI');
+    expect(screen.queryByText(/versão de demonstração/i)).not.toBeInTheDocument();
+    unmount();
+    api.modoDemo.mockReturnValue(true);
+    render(<App />);
+    expect(await screen.findByText(/versão de demonstração/i)).toBeInTheDocument();
+    api.modoDemo.mockReturnValue(false);
   });
 
   it('lista os eventos carregados da API', async () => {
@@ -43,12 +134,12 @@ describe('App', () => {
     let responder;
     api.listarEventos.mockReturnValue(new Promise((r) => { responder = r; }));
     render(<App />);
-    expect(screen.queryByText(/acordando o servidor/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/demorando para responder/i)).not.toBeInTheDocument();
     act(() => vi.advanceTimersByTime(4100));
-    expect(screen.getByText(/acordando o servidor/i)).toBeInTheDocument();
+    expect(screen.getByText(/demorando para responder/i)).toBeInTheDocument();
     await act(async () => responder([evento]));
     expect(await screen.findByText('Semana de TI')).toBeInTheDocument();
-    expect(screen.queryByText(/acordando o servidor/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/demorando para responder/i)).not.toBeInTheDocument();
     vi.useRealTimers();
   });
 

@@ -1,4 +1,4 @@
-export default function Header({ onNovo }) {
+export default function Header({ usuario, onNovo, onEntrar, onSair }) {
   return (
     <header className="tw-bg-ceub-roxo tw-text-white">
       <nav className="tw-bg-transparent tw-shadow-none" role="navigation">
@@ -10,13 +10,25 @@ export default function Header({ onNovo }) {
               Eventos Acadêmicos
             </span>
           </a>
-          <button
-            type="button"
-            className="btn waves-effect tw-bg-white tw-text-ceub-roxo tw-shadow-md"
-            onClick={onNovo}
-          >
-            <i className="material-icons left">add</i>Novo evento
-          </button>
+          {usuario ? (
+            <div className="tw-flex tw-items-center tw-gap-2">
+              <span className="tw-hidden md:tw-inline-flex tw-items-center tw-gap-1 tw-text-sm tw-leading-none tw-text-ceub-lilas tw-mr-2">
+                <i className="material-icons" style={{ display: 'inline-block', height: 'auto', lineHeight: 1, fontSize: 18 }}>person</i>
+                {usuario}
+              </span>
+              <button type="button" className="btn waves-effect tw-bg-white tw-text-ceub-roxo tw-shadow-md" onClick={onNovo}>
+                <i className="material-icons left">add</i>Novo evento
+              </button>
+              <button type="button" className="btn-flat waves-effect tw-text-white" onClick={onSair} aria-label="Sair">
+                <i className="material-icons left">logout</i>
+                <span className="tw-hidden sm:tw-inline">Sair</span>
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn waves-effect tw-bg-white tw-text-ceub-roxo tw-shadow-md" onClick={onEntrar}>
+              <i className="material-icons left">login</i>Entrar
+            </button>
+          )}
         </div>
       </nav>
     </header>

@@ -103,3 +103,8 @@ def test_metodo_nao_permitido(client):
     resp = client.patch("/api/eventos")
     assert resp.status_code == 405
     assert resp.get_json()["erro"] == "Método não permitido"
+
+
+def test_json_mantem_acentos(client, evento_valido):
+    client.post("/api/eventos", json={**evento_valido, "local": "Auditório"})
+    assert "Auditório" in client.get("/api/eventos").get_data(as_text=True)

@@ -4,9 +4,17 @@ from app import create_app
 from app.models import db
 
 
+SENHA_TESTE = "senha-de-teste"
+
+
 @pytest.fixture
 def app():
-    app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+    app = create_app({
+        "TESTING": True,
+        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+        "SECRET_KEY": "chave-de-teste",
+        "ADMIN_SENHA": SENHA_TESTE,
+    })
     yield app
     with app.app_context():
         db.session.remove()
@@ -15,8 +23,18 @@ def app():
 
 
 @pytest.fixture
-def client(app):
+def anonimo(app):
+    """Cliente sem login."""
     return app.test_client()
+
+
+@pytest.fixture
+def client(app):
+    """Cliente já autenticado como administrador."""
+    c = app.test_client()
+    token = c.post("/api/auth/login", json={"usuario": "admin", "senha": SENHA_TESTE}).get_json()["token"]
+    c.environ_base["HTTP_AUTHORIZATION"] = f"Bearer {token}"
+    return c
 
 
 @pytest.fixture

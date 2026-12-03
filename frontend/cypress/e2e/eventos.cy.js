@@ -3,9 +3,40 @@ import { PREFIXO } from '../support/e2e';
 
 const card = (titulo) => cy.contains('article', titulo);
 
+describe('CEUB Eventos — controle de acesso (OWASP A01/A07)', () => {
+  it('visitante sem login só consegue ver os eventos', () => {
+    cy.criarEventoApi({ titulo: `${PREFIXO} Evento público` });
+    cy.visit('/');
+    card(`${PREFIXO} Evento público`).should('exist');
+    cy.contains('button', /novo evento/i).should('not.exist');
+    card(`${PREFIXO} Evento público`).find('button').should('not.exist');
+    cy.contains('button', /entrar/i).should('be.visible');
+  });
+
+  it('a API recusa escrita sem token', () => {
+    cy.request({ method: 'POST', url: `${Cypress.env('apiUrl')}/eventos`, body: {}, failOnStatusCode: false })
+      .its('status').should('eq', 401);
+  });
+
+  it('login pela tela: senha errada é recusada e a certa libera as ações', () => {
+    cy.visit('/');
+    cy.contains('button', /entrar/i).click();
+    cy.get('#usuario').type(Cypress.env('adminUsuario'));
+    cy.get('#senha').type('senha-errada');
+    cy.get('[role=dialog]').contains('button', 'Entrar').click();
+    cy.contains('[role=alert]', 'Usuário ou senha inválidos').should('be.visible');
+    cy.get('#senha').should('have.value', '').type(Cypress.env('adminSenha'), { log: false });
+    cy.get('[role=dialog]').contains('button', 'Entrar').click();
+    cy.contains('[role=status]', 'Bem-vindo, admin').should('be.visible');
+    cy.contains('button', /novo evento/i).should('be.visible');
+    cy.contains('button', 'Sair').click();
+    cy.contains('button', /novo evento/i).should('not.exist');
+  });
+});
+
 describe('CEUB Eventos — fluxo completo do CRUD', () => {
   it('carrega a página com a identidade CEUB', () => {
-    cy.visit('/');
+    cy.visitLogado();
     cy.contains('h1', 'Agenda de eventos acadêmicos').should('be.visible');
     cy.contains('header', 'UniCEUB').should('be.visible');
     cy.contains('button', /novo evento/i).should('be.visible');
@@ -13,7 +44,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
 
   it('lista um evento existente (Read)', () => {
     cy.criarEventoApi({ titulo: `${PREFIXO} Palestra de IA`, local: 'Auditório' });
-    cy.visit('/');
+    cy.visitLogado();
     card(`${PREFIXO} Palestra de IA`).within(() => {
       cy.contains('Auditório');
       cy.contains('50 vagas');
@@ -22,7 +53,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
   });
 
   it('valida campos obrigatórios no formulário', () => {
-    cy.visit('/');
+    cy.visitLogado();
     cy.contains('button', /novo evento/i).click();
     cy.contains('button', 'Salvar').click();
     cy.get('[role=dialog] [role=alert]').should('have.length', 5);
@@ -31,7 +62,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
   });
 
   it('cria um evento pela interface (Create)', () => {
-    cy.visit('/');
+    cy.visitLogado();
     cy.contains('button', /novo evento/i).click();
     cy.get('#titulo').type(`${PREFIXO} Hackathon`);
     cy.get('#descricao').type('24 horas de código');
@@ -47,7 +78,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
 
   it('edita um evento (Update)', () => {
     cy.criarEventoApi({ titulo: `${PREFIXO} Workshop`, vagas: 30 });
-    cy.visit('/');
+    cy.visitLogado();
     cy.get(`[aria-label="Editar ${PREFIXO} Workshop"]`).click();
     cy.get('#titulo').should('have.value', `${PREFIXO} Workshop`);
     cy.get('#vagas').clear().type('45');
@@ -59,7 +90,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
 
   it('exclui um evento após confirmação (Delete)', () => {
     cy.criarEventoApi({ titulo: `${PREFIXO} Para excluir` });
-    cy.visit('/');
+    cy.visitLogado();
     cy.get(`[aria-label="Excluir ${PREFIXO} Para excluir"]`).click();
     cy.get('[role=alertdialog]').within(() => cy.contains('button', 'Excluir').click());
 
@@ -69,7 +100,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
 
   it('cancelar a exclusão mantém o evento', () => {
     cy.criarEventoApi({ titulo: `${PREFIXO} Permanece` });
-    cy.visit('/');
+    cy.visitLogado();
     cy.get(`[aria-label="Excluir ${PREFIXO} Permanece"]`).click();
     cy.get('[role=alertdialog]').within(() => cy.contains('button', 'Cancelar').click());
     card(`${PREFIXO} Permanece`).should('exist');
@@ -78,7 +109,7 @@ describe('CEUB Eventos — fluxo completo do CRUD', () => {
   it('filtra por título e por curso', () => {
     cy.criarEventoApi({ titulo: `${PREFIXO} Júri Simulado`, curso: 'Direito' });
     cy.criarEventoApi({ titulo: `${PREFIXO} Feira de Robótica`, curso: 'Engenharia Civil' });
-    cy.visit('/');
+    cy.visitLogado();
 
     cy.get('#busca').type('Robótica');
     card(`${PREFIXO} Feira de Robótica`).should('exist');

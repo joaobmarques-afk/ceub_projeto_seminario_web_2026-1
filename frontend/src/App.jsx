@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { atualizarEvento, criarEvento, listarEventos, removerEvento } from './api';
+import {
+  atualizarEvento, criarEvento, listarEventos, login, logout, modoDemo, removerEvento, sessaoAtual,
+} from './api';
+import { CREDENCIAIS_DEMO } from './apiDemo';
 import { CURSOS } from './utils';
 import Header from './components/Header';
 import EventoCard from './components/EventoCard';
 import EventoForm from './components/EventoForm';
 import ConfirmarExclusao from './components/ConfirmarExclusao';
+import LoginForm from './components/LoginForm';
 
 export default function App() {
   const [eventos, setEventos] = useState([]);
@@ -15,6 +19,8 @@ export default function App() {
   const [paraExcluir, setParaExcluir] = useState(null);
   const [aviso, setAviso] = useState('');
   const [demorando, setDemorando] = useState(false);
+  const [usuario, setUsuario] = useState(() => sessaoAtual()?.usuario || null);
+  const [pedindoLogin, setPedindoLogin] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -32,7 +38,7 @@ export default function App() {
     carregar();
   }, [carregar]);
 
-  // O servidor gratuito "dorme" sem uso; avisa se a primeira resposta demorar
+  // Avisa se a API demorar a responder
   useEffect(() => {
     if (!carregando) {
       setDemorando(false);
@@ -48,13 +54,43 @@ export default function App() {
     return () => clearTimeout(t);
   }, [aviso]);
 
+  // Token vencido ou inválido: encerra a sessão e pede login de novo
+  function sessaoExpirou() {
+    logout();
+    setUsuario(null);
+    setEmEdicao(null);
+    setParaExcluir(null);
+    setAviso('Sua sessão expirou. Entre novamente.');
+  }
+
+  async function entrar(nome, senha) {
+    const sessao = await login(nome, senha);
+    setUsuario(sessao.usuario);
+    setPedindoLogin(false);
+    setAviso(`Bem-vindo, ${sessao.usuario}`);
+  }
+
+  function sair() {
+    logout();
+    setUsuario(null);
+    setAviso('Você saiu da área do administrador');
+  }
+
   async function salvar(dados) {
-    if (emEdicao.id) {
-      await atualizarEvento(emEdicao.id, dados);
-      setAviso('Evento atualizado com sucesso');
-    } else {
-      await criarEvento(dados);
-      setAviso('Evento criado com sucesso');
+    try {
+      if (emEdicao.id) {
+        await atualizarEvento(emEdicao.id, dados);
+        setAviso('Evento atualizado com sucesso');
+      } else {
+        await criarEvento(dados);
+        setAviso('Evento criado com sucesso');
+      }
+    } catch (e) {
+      if (e.status === 401) {
+        sessaoExpirou();
+        return;
+      }
+      throw e;
     }
     setEmEdicao(null);
     await carregar();
@@ -66,7 +102,8 @@ export default function App() {
       setAviso('Evento excluído');
       await carregar();
     } catch (e) {
-      setErro(e.message);
+      if (e.status === 401) sessaoExpirou();
+      else setErro(e.message);
     } finally {
       setParaExcluir(null);
     }
@@ -82,7 +119,7 @@ export default function App() {
 
   return (
     <div className="tw-min-h-screen tw-flex tw-flex-col tw-font-sans">
-      <Header onNovo={() => setEmEdicao({})} />
+      <Header usuario={usuario} onNovo={() => setEmEdicao({})} onEntrar={() => setPedindoLogin(true)} onSair={sair} />
 
       <section className="tw-relative tw-overflow-hidden tw-bg-gradient-to-br tw-from-ceub-roxo tw-via-ceub-roxo-escuro tw-to-ceub-roxo-profundo tw-text-white tw-pb-20 tw-pt-12">
         {/* Formas decorativas */}
@@ -112,6 +149,16 @@ export default function App() {
       </section>
 
       <main className="container tw--mt-10 tw-pb-14 tw-flex-1 tw-relative">
+        {modoDemo() && (
+          <div className="card-panel tw-rounded-xl tw-bg-ceub-roxo-claro tw-text-ceub-roxo-escuro tw-flex tw-items-start tw-gap-2 tw-m-0 tw-mb-4 tw-text-sm" role="note">
+            <i className="material-icons tw-text-ceub-roxo">info</i>
+            <span>
+              <strong>Versão de demonstração:</strong> os dados ficam salvos no seu navegador. Para cadastrar, editar e
+              excluir, clique em Entrar com o usuário <code>{CREDENCIAIS_DEMO.usuario}</code> e a senha{' '}
+              <code>{CREDENCIAIS_DEMO.senha}</code>.
+            </span>
+          </div>
+        )}
         <div className="card tw-rounded-2xl tw-m-0 tw-mb-8 tw-shadow-card">
           <div className="card-content tw-grid tw-grid-cols-1 md:tw-grid-cols-3 tw-gap-4 tw-items-end tw-py-3">
             <div className="input-field tw-m-0 md:tw-col-span-2">
@@ -143,7 +190,7 @@ export default function App() {
             </div>
             {demorando && (
               <p className="tw-text-center tw-text-ceub-roxo-escuro tw-mt-4">
-                Acordando o servidor… na versão gratuita isso pode levar até 1 minuto.
+                O servidor está demorando para responder… aguarde um instante.
               </p>
             )}
           </div>
@@ -153,15 +200,21 @@ export default function App() {
               <i className="material-icons medium tw-text-ceub-roxo">event_busy</i>
             </div>
             <p className="tw-text-lg tw-font-semibold tw-text-ceub-roxo-escuro tw-m-0">Nenhum evento encontrado.</p>
-            <p className="tw-text-gray-500 tw-mt-1">Ajuste os filtros ou cadastre um novo evento.</p>
-            <button type="button" className="btn waves-effect tw-bg-ceub-roxo tw-mt-2" onClick={() => setEmEdicao({})}>
-              <i className="material-icons left">add</i>Cadastrar evento
-            </button>
+            {usuario ? (
+              <>
+                <p className="tw-text-gray-500 tw-mt-1">Ajuste os filtros ou cadastre um novo evento.</p>
+                <button type="button" className="btn waves-effect tw-bg-ceub-roxo tw-mt-2" onClick={() => setEmEdicao({})}>
+                  <i className="material-icons left">add</i>Cadastrar evento
+                </button>
+              </>
+            ) : (
+              <p className="tw-text-gray-500 tw-mt-1">Ajuste os filtros ou entre como administrador para cadastrar.</p>
+            )}
           </div>
         ) : (
           <div className="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-6">
             {eventos.map((ev) => (
-              <EventoCard key={ev.id} evento={ev} onEditar={setEmEdicao} onRemover={setParaExcluir} />
+              <EventoCard key={ev.id} evento={ev} podeEditar={Boolean(usuario)} onEditar={setEmEdicao} onRemover={setParaExcluir} />
             ))}
           </div>
         )}
@@ -177,6 +230,13 @@ export default function App() {
 
       {emEdicao && (
         <EventoForm inicial={emEdicao} onSalvar={salvar} onCancelar={() => setEmEdicao(null)} />
+      )}
+      {pedindoLogin && (
+        <LoginForm
+          onEntrar={entrar}
+          onCancelar={() => setPedindoLogin(false)}
+          dica={modoDemo() ? `Demonstração: usuário ${CREDENCIAIS_DEMO.usuario}, senha ${CREDENCIAIS_DEMO.senha}` : ''}
+        />
       )}
       {paraExcluir && (
         <ConfirmarExclusao

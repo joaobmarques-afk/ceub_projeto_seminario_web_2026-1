@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { API_URL, ApiError, atualizarEvento, criarEvento, listarEventos, removerEvento } from '../api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  API_URL, ApiError, atualizarEvento, criarEvento, listarEventos, login, logout, removerEvento, sessaoAtual,
+} from '../api';
 
 function mockFetch(status, corpo) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -8,6 +10,60 @@ function mockFetch(status, corpo) {
     json: corpo === undefined ? () => Promise.reject(new Error('sem corpo')) : () => Promise.resolve(corpo),
   });
 }
+
+describe('sessão e login', () => {
+  afterEach(() => logout());
+
+  it('faz login, guarda a sessão e envia o token nas requisições', async () => {
+    const f = mockFetch(200, { token: 'abc', usuario: 'admin', expira_em: 3600 });
+    const sessao = await login('admin', 'segredo');
+    expect(f.mock.calls[0][0]).toBe(`${API_URL}/auth/login`);
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ usuario: 'admin', senha: 'segredo' });
+    expect(sessao.usuario).toBe('admin');
+    expect(sessaoAtual().token).toBe('abc');
+
+    const f2 = mockFetch(200, []);
+    await listarEventos();
+    expect(f2.mock.calls.at(-1)[1].headers.Authorization).toBe('Bearer abc');
+  });
+
+  it('sem sessão, não envia o cabeçalho Authorization', async () => {
+    const f = mockFetch(200, []);
+    await listarEventos();
+    expect(f.mock.calls[0][1].headers.Authorization).toBeUndefined();
+  });
+
+  it('login errado não cria sessão', async () => {
+    mockFetch(401, { erro: 'Usuário ou senha inválidos' });
+    await expect(login('admin', 'x')).rejects.toThrow('Usuário ou senha inválidos');
+    expect(sessaoAtual()).toBeNull();
+  });
+
+  it('resposta 401 em uma escrita encerra a sessão', async () => {
+    mockFetch(200, { token: 'abc', usuario: 'admin', expira_em: 3600 });
+    await login('admin', 'segredo');
+    mockFetch(401, { erro: 'Faça login para continuar' });
+    await expect(removerEvento(1)).rejects.toMatchObject({ status: 401 });
+    expect(sessaoAtual()).toBeNull();
+  });
+
+  it('sessão vencida é ignorada', async () => {
+    mockFetch(200, { token: 'abc', usuario: 'admin', expira_em: -1 });
+    await login('admin', 'segredo');
+    expect(sessaoAtual()).toBeNull();
+  });
+
+  it('funciona mesmo se o sessionStorage estiver bloqueado', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado'); });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('bloqueado'); });
+    mockFetch(200, { token: 'mem', usuario: 'admin', expira_em: 3600 });
+    await login('admin', 'segredo');
+    expect(sessaoAtual().token).toBe('mem');
+    logout();
+    expect(sessaoAtual()).toBeNull();
+  });
+});
 
 describe('api', () => {
   it('lista eventos sem filtros', async () => {

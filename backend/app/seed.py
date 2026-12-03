@@ -1,8 +1,7 @@
-"""Eventos de exemplo para a versão publicada não abrir vazia.
+"""Eventos de exemplo para demonstrações.
 
-O plano gratuito do Render não guarda arquivos entre reinícios, então o banco
-SQLite volta ao estado inicial quando o servidor "dorme". Com SEED_DEMO=1, a API
-recria estes exemplos sempre que encontra o banco vazio.
+Com a variável de ambiente SEED_DEMO=1, a API cria estes exemplos sempre que
+encontra o banco vazio (útil para apresentar o sistema já com dados).
 """
 from datetime import date, timedelta
 
