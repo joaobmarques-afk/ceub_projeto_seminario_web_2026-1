@@ -28,7 +28,7 @@ jobs:
       - name: Auditoria de dependências (OWASP A06)
         run: pip install pip-audit && pip-audit -r requirements.txt
       - run: pytest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cobertura-backend
@@ -54,7 +54,7 @@ jobs:
         run: npm audit --audit-level=high
       - run: npm run coverage
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cobertura-frontend
@@ -92,7 +92,7 @@ jobs:
       - name: Log da API (em caso de falha)
         if: failure()
         run: cat /tmp/backend.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: cypress-screenshots
